@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Calculator Pro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    
+</head>
+
+<body class="dark-mode"> <!-- Default to dark mode -->
+
+    <div class="app-container">
+        <div class="calculator">
+            <!-- Theme Switcher -->
+            <div class="theme-switcher">
+                <button id="light-theme-btn" data-theme="light">☀️ Light</button>
+                <button id="dark-theme-btn" data-theme="dark" class="active">🌙 Dark</button>
+                <button id="custom-theme-btn" data-theme="custom">🎨 Custom</button>
+            </div>
+
+            <div class="history-row">
+                <button id="open-history-btn" class="function" onclick="toggleHistoryModal()">📜 History</button>
+            </div>
+
+            <!-- The display screen -->
+            <div class="display-container">
+                <div id="previous-operand"></div>
+                <div id="current-operand">0</div>
+            </div>
+
+            <!-- The grid of buttons -->
+            <div class="buttons">
+                <button class="function" data-key="c" onclick="clearDisplay()">C</button>
+                <button class="function" id="mode-toggle-btn" data-key="±" onclick="toggleMode()" title="Switch to Tools">Tools</button>
+                <button class="function" data-key="%" id="op-btn-1" onclick="appendOperator('%')">%</button>
+                <button class="operator" data-key="/" id="op-btn-2" onclick="appendOperator('/')">÷</button>
+
+                <button data-key="7" onclick="appendNumber('7')">7</button>
+                <button data-key="8" onclick="appendNumber('8')">8</button>
+                <button data-key="9" onclick="appendNumber('9')">9</button>
+                <button class="operator" data-key="*" id="op-btn-3" onclick="appendOperator('*')">×</button>
+
+                <button data-key="4" onclick="appendNumber('4')">4</button>
+                <button data-key="5" onclick="appendNumber('5')">5</button>
+                <button data-key="6" onclick="appendNumber('6')">6</button>
+                <button class="operator" data-key="-" id="op-btn-4" onclick="appendOperator('-')">−</button>
+
+                <button data-key="1" onclick="appendNumber('1')">1</button>
+                <button data-key="2" onclick="appendNumber('2')">2</button>
+                <button data-key="3" onclick="appendNumber('3')">3</button>
+                <button class="operator" data-key="+" id="op-btn-5" onclick="appendOperator('+')">+</button>
+
+                <button style="grid-column: span 2;" data-key="0" onclick="appendNumber('0')">0</button>
+                <button data-key="." onclick="appendNumber('.')">.</button>
+                <button class="operator" data-key="=" onclick="calculate()">=</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="modal">
+        <div class="modal-content">
+            <h3>Calculation History</h3>
+            <ul id="history-list"></ul>
+            <button class="modal-action-btn" onclick="clearHistory()">Clear History</button>
+            <button class="modal-close-btn" onclick="toggleHistoryModal()">Close</button>
+        </div>
+    </div>
+
+    <!-- Theme Modal -->
+    <div id="theme-modal" class="modal">
+        <div class="modal-content">
+            <h3>Custom Theme</h3>
+            <div id="custom-controls" class="custom-controls">
+                <label for="color-picker">Operator Color</label>
+                <input type="color" id="color-picker" value="#f39c12">
+                <div class="dynamic-loop">
+                    <label for="color-loop-toggle">Dynamic Color Loop</label>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="color-loop-toggle">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <button class="modal-close-btn" onclick="toggleThemeModal()">Done</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    
+</body>
+
+</html>
