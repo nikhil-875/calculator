@@ -17,6 +17,8 @@ let operation = undefined;
 let history = [];
 let colorLoopInterval = null;
 let isToolsMode = false;
+let waitingForNewOperation = false;
+let lastExpression = '';
 
 // Cache operator buttons for mode switching
 const modeToggleBtn = document.getElementById('mode-toggle-btn');
@@ -58,11 +60,18 @@ const formatNumber = (number) => {
 };
 
 const updateDisplay = () => {
-    currentOperandText.innerText = formatNumber(currentOperand);
-    if (operation != null) {
-        previousOperandText.innerText = `${formatNumber(previousOperand)} ${operation}`;
+    if (waitingForNewOperation && lastExpression) {
+        // After calculation, show "prev = expression" and "curr = result"
+        previousOperandText.innerText = `${lastExpression}`;
+        currentOperandText.innerText = `${formatNumber(currentOperand)}`;
     } else {
-        previousOperandText.innerText = '';
+        // Normal display during input
+        currentOperandText.innerText = formatNumber(currentOperand);
+        if (operation != null) {
+            previousOperandText.innerText = `${formatNumber(previousOperand)} ${operation}`;
+        } else {
+            previousOperandText.innerText = '';
+        }
     }
 };
 
@@ -74,6 +83,13 @@ const appendNumber = (number) => {
         if (currentOperand.length >= 15) return;
         currentOperand = currentOperand.toString() + number.toString();
     }
+    // If user starts entering a new number after calculation, clear the previous state
+    if (waitingForNewOperation) {
+        previousOperand = '';
+        operation = undefined;
+        waitingForNewOperation = false;
+        lastExpression = '';
+    }
     updateDisplay();
 };
 
@@ -84,12 +100,14 @@ const appendOperator = (op) => {
         updateDisplay();
         return;
     }
-    if (previousOperand !== '') {
+    if (previousOperand !== '' && !waitingForNewOperation) {
         calculate();
     }
     operation = op;
     previousOperand = currentOperand;
     currentOperand = '';
+    waitingForNewOperation = false;
+    lastExpression = '';
     updateDisplay();
 };
 
@@ -97,6 +115,8 @@ const clearDisplay = () => {
     currentOperand = '0';
     previousOperand = '';
     operation = undefined;
+    waitingForNewOperation = false;
+    lastExpression = '';
     updateDisplay();
 };
 
@@ -155,9 +175,9 @@ const calculate = () => {
             expression = `${formatNumber(prev)} ^ ${formatNumber(current)}`;
             result = Math.pow(prev, current);
             break;
-        case 'areaRect':
-            expression = `${formatNumber(prev)} × ${formatNumber(current)} (Area)`;
-            result = prev * current;
+        case 'mod':
+            expression = `${formatNumber(prev)} mod ${formatNumber(current)}`;
+            result = prev % current;
             break;
         default:
             return;
@@ -165,8 +185,10 @@ const calculate = () => {
     result = parseFloat(result.toPrecision(12));
     addHistory(expression, result);
     currentOperand = result.toString();
-    operation = undefined;
-    previousOperand = '';
+    lastExpression = expression;
+    // Keep previous operand and operation visible to show what calculation was performed
+    // operation and previousOperand are not cleared here
+    waitingForNewOperation = true;
     updateDisplay();
 };
 
@@ -176,10 +198,13 @@ const applyUnaryResult = (expressionLabel, computeFn) => {
     if (isNaN(value)) return;
     const result = computeFn(value);
     if (!isFinite(result)) { showError('Invalid operation'); return; }
-    addHistory(`${expressionLabel.replace('{x}', formatNumber(value))}`, result);
+    const expression = expressionLabel.replace('{x}', formatNumber(value));
+    addHistory(expression, result);
     currentOperand = result.toString();
+    lastExpression = expression;
     operation = undefined;
     previousOperand = '';
+    waitingForNewOperation = true;
     updateDisplay();
 };
 
@@ -197,11 +222,30 @@ const applyPower = () => {
     currentOperand = '';
     updateDisplay();
 };
-const areaCircle = () => applyUnaryResult('Area circle r={x}', (r) => Math.PI * r * r);
-const areaRectangle = () => {
+const applyFactorial = () => {
+    const value = parseFloat(currentOperand);
+    if (isNaN(value) || value < 0 || !Number.isInteger(value)) {
+        showError('Factorial requires non-negative integer');
+        return;
+    }
+    let result = 1;
+    for (let i = 2; i <= value; i++) {
+        result *= i;
+    }
+    const expression = `${formatNumber(value)}!`;
+    addHistory(expression, result);
+    currentOperand = result.toString();
+    lastExpression = expression;
+    operation = undefined;
+    previousOperand = '';
+    waitingForNewOperation = true;
+    updateDisplay();
+};
+
+const applyMod = () => {
     if (currentOperand === '' && previousOperand === '') return;
-    if (previousOperand !== '' && currentOperand === '') { operation = 'areaRect'; updateDisplay(); return; }
-    operation = 'areaRect';
+    if (previousOperand !== '' && currentOperand === '') { operation = 'mod'; updateDisplay(); return; }
+    operation = 'mod';
     previousOperand = currentOperand;
     currentOperand = '';
     updateDisplay();
@@ -215,8 +259,8 @@ const updateOperatorButtons = () => {
         if (opBtn1) { opBtn1.textContent = 'x²'; opBtn1.onclick = () => applySquare(); }
         if (opBtn2) { opBtn2.textContent = '√x'; opBtn2.onclick = () => applySqrt(); }
         if (opBtn3) { opBtn3.textContent = 'xʸ'; opBtn3.onclick = () => applyPower(); }
-        if (opBtn4) { opBtn4.textContent = 'A Rect'; opBtn4.onclick = () => areaRectangle(); }
-        if (opBtn5) { opBtn5.textContent = 'A Circle'; opBtn5.onclick = () => areaCircle(); }
+        if (opBtn4) { opBtn4.textContent = 'x!'; opBtn4.onclick = () => applyFactorial(); }
+        if (opBtn5) { opBtn5.textContent = 'Mod'; opBtn5.onclick = () => applyMod(); }
         if (modeToggleBtn) { modeToggleBtn.textContent = 'Ops'; modeToggleBtn.title = 'Switch to Operators'; }
     } else {
         // Operators mode
@@ -367,5 +411,5 @@ document.addEventListener('keydown', (e) => {
 
 // Initialize
 loadHistory();
-setTheme('dark');
+setTheme('light');
 updateOperatorButtons();
